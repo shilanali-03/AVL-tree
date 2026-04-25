@@ -1,0 +1,216 @@
+//=============================================================================
+// bst.c - binary search tree, based on binary tree (bt.h/bt.c)
+//=============================================================================
+#include "global.h"
+#include "bst.h"
+
+//-----------------------------------------------------------------------------
+// local function prototypes
+//-----------------------------------------------------------------------------
+static void _preorder(BST T, int* pos, int* a);
+static void _inorder(BST T, int* pos, int* a);
+static void _postorder(BST T, int* pos, int* a);
+static void bfs_helper(BST T, int index, int* a, int max);
+static int find_max(BST T);
+static int find_min(BST T);
+
+//-----------------------------------------------------------------------------
+// public functions, exported through bst.h
+//-----------------------------------------------------------------------------
+// new_BST: creates a new BST
+BST new_BST(int val)
+{
+	return new_BT(val);
+}
+
+//-----------------------------------------------------------------------------
+// bst_add: adds the value v to the BST T (unless duplicate)
+//-----------------------------------------------------------------------------
+BST bst_add(BST T, int v)
+{
+	return	!T            	?	new_BST(v)                            :
+		v < get_val(T)	?	cons(add(get_LC(T), v), T, get_RC(T)) :
+		v > get_val(T)	?	cons(get_LC(T), T, add(get_RC(T), v)) :
+		/* duplicate */		T;
+}
+//-----------------------------------------------------------------------------
+// bst_rem: removes the value val from the BST (if it exists)
+//-----------------------------------------------------------------------------
+BST bst_rem(BST T, int val)
+{
+	if (!T) return NULL;
+
+	int v = get_val(T);
+
+	if(val < v) 
+		return cons(rem(get_LC(T), val), T, get_RC(T));
+
+	if(val > v) 
+		return cons(get_LC(T), T, rem(get_RC(T), val));
+
+	BST L = get_LC(T); 
+	BST R = get_RC(T);
+
+	if(!L && !R) 
+		return NULL;
+
+	if(!L) return R;
+	if(!R) return L;
+
+	int hL = height(L);
+	int hR = height(R);
+
+	if ( hL >= hR){
+		int pred = find_max(L);
+		T = set_val(T,pred);
+		return cons(rem(L, pred), T,R);
+	}
+
+	else {
+		int succ = find_min(R);
+		T = set_val(T, succ);
+		return cons(L, T, rem(R,succ));
+
+	}
+	
+}
+//-----------------------------------------------------------------------------
+// preorder: puts the BST T values into array a in preorder
+//-----------------------------------------------------------------------------
+//   2                    2
+//  / \	--> [2,1,3]      / \  --> [2,3]
+// 1  3                 *  3
+//-----------------------------------------------------------------------------
+void preorder(BST T, int* a)
+{
+	int pos = 0;
+	_preorder(T, &pos, a);
+}
+//-----------------------------------------------------------------------------
+// inorder: puts the BST T values into array a in inorder
+//-----------------------------------------------------------------------------
+//   2                    2
+//  / \	--> [1,2,3]      / \  --> [2,3]
+// 1  3                 *  3
+//-----------------------------------------------------------------------------
+void inorder(BST T, int* a)
+{
+	int pos = 0;
+	_inorder(T, &pos, a);
+}
+//-----------------------------------------------------------------------------
+// postorder: puts the BST T values into array a in postorder
+//-----------------------------------------------------------------------------
+//   2                    2
+//  / \	--> [1,3,2]      / \  --> [3,2]
+// 1  3                 *  3
+//-----------------------------------------------------------------------------
+void postorder(BST T, int* a)
+{
+	int pos = 0;
+	_postorder(T, &pos, a);
+}
+//-----------------------------------------------------------------------------
+// bfs: puts the BST T values into array a in bfs-order, non-nodes
+// are indicated by X, as defined in global.h
+//-----------------------------------------------------------------------------
+//   2                    2
+//  / \	--> [2,1,3]      / \  --> [2,X,3]
+// 1  3                 *  3
+//-----------------------------------------------------------------------------
+void bfs(BST T, int* a, int max)
+{
+	for (int i = 0; i < max; i++)
+		a[i] = X;
+
+		bfs_helper(T, 0 , a, max);
+}
+//-----------------------------------------------------------------------------
+// is_member: checks if value val is member of BST T
+//-----------------------------------------------------------------------------
+bool is_member(BST T, int val)
+{
+	if(!T) return false;
+
+	int v = get_val(T);
+
+	if (val < v) return is_member(get_LC(T), val);
+	else if (val > v) return is_member(get_RC(T), val);
+	else return true;
+	return 	false;
+}
+//-----------------------------------------------------------------------------
+// height: returns height of BST T
+//-----------------------------------------------------------------------------
+int height(BST T)
+{
+	if (!T) return 0;
+
+	int hl = height(get_LC(T));
+	int hr = height(get_RC(T));
+
+	return 1 + (hl > hr ? hl : hr);
+}
+//-----------------------------------------------------------------------------
+// size: returns size of BST T
+//-----------------------------------------------------------------------------
+int size(BST T)
+{
+	if (!T) return 0; 
+	return 1 + size(get_LC(T)) + size(get_RC(T));
+}
+//-----------------------------------------------------------------------------
+// private helper functions, not exported
+//-----------------------------------------------------------------------------
+static void _preorder(BST T, int* pos, int* a)
+{
+	if (T)
+	{
+		a[(*pos)++] = get_val(T);
+		_preorder(get_LC(T), pos, a);
+		_preorder(get_RC(T), pos, a);
+	}
+}
+
+static void _inorder(BST T, int* pos, int* a){
+	if(!T) return;
+
+	_inorder(get_LC(T), pos, a);
+	a[(*pos)++] = get_val(T);
+	_inorder(get_RC(T), pos, a);
+}
+
+static void _postorder(BST T, int* pos, int* a){
+	if (!T) return;
+
+	_postorder(get_LC(T), pos, a);
+	_postorder(get_RC(T), pos, a);
+	a[(*pos)++] = get_val(T);
+
+}
+
+static void bfs_helper(BST T, int index, int* a , int max){
+	if(index >= max) return;
+
+	if(!T) {
+		a[index] = X;
+		return;
+	}
+	
+	a[index] = get_val(T);
+
+	bfs_helper(get_LC(T), 2*index + 1, a, max);
+	bfs_helper(get_RC(T), 2*index + 2,a,max);
+}
+
+static int find_max(BST T){
+	while (get_RC(T))
+		T = get_RC(T);
+	return get_val(T);
+}
+
+static int find_min(BST T){
+	while (get_LC(T))
+		T = get_LC(T);
+	return get_val(T);
+}
